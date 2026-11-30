@@ -235,6 +235,18 @@ export async function seed(opts: { log?: (s: string) => void; scenarioData?: boo
   await drainJobs();
   log("Прекращённый полис с возвратом и сторно создан");
 
+  // Обращения по прошлогоднему полису — пока он действует (DemoClock в прошлом), чтобы сид не зависел от текущей даты.
+  const c1 = await createClassicClaim(cIgor, oldBuy.policy!.id, { eventDate: "2026-03-14", description: "Залив от соседей сверху, повреждён потолок в кухне", answers: { source: "Соседи сверху", emergency: "нет" } });
+  await submitClaim(cIgor, c1.id);
+  await staffClaimAction(repSev, c1.id, "START_REVIEW", { note: "Принято в работу" });
+  await staffClaimAction(repSev, c1.id, "PREPARE_APPROVE", { note: "Ущерб подтверждён актом УК" });
+  await staffClaimAction(repSev, c1.id, "APPROVE", { note: "Выплата по смете", amountKop: 38000_00 });
+  await drainJobs();
+  const c2 = await createClassicClaim(cIgor, oldBuy.policy!.id, { eventDate: "2026-08-02", description: "Трещина на стекле балкона", answers: {} });
+  await submitClaim(cIgor, c2.id);
+  await staffClaimAction(repSev, c2.id, "START_REVIEW", {});
+  await staffClaimAction(repSev, c2.id, "PREPARE_REJECT", { note: "Остекление балкона не входит в застрахованные объекты по п. 6.1 правил" });
+  await staffClaimAction(repSev, c2.id, "REJECT", { note: "Остекление балкона не входит в застрахованные объекты по п. 6.1 правил" });
   // Текущее время.
   await resetClock();
   const rP = await fill(cAnna, "PROPERTY", propData({ start_date: await tomorrow(5) }));
@@ -280,18 +292,6 @@ export async function seed(opts: { log?: (s: string) => void; scenarioData?: boo
   await cancelRequest(cAnna, rCancel.id);
   log("Заявки в разных состояниях созданы");
 
-  // Обращения.
-  const c1 = await createClassicClaim(cIgor, oldBuy.policy!.id, { eventDate: "2026-03-14", description: "Залив от соседей сверху, повреждён потолок в кухне", answers: { source: "Соседи сверху", emergency: "нет" } });
-  await submitClaim(cIgor, c1.id);
-  await staffClaimAction(repSev, c1.id, "START_REVIEW", { note: "Принято в работу" });
-  await staffClaimAction(repSev, c1.id, "PREPARE_APPROVE", { note: "Ущерб подтверждён актом УК" });
-  await staffClaimAction(repSev, c1.id, "APPROVE", { note: "Выплата по смете", amountKop: 38000_00 });
-  await drainJobs();
-  const c2 = await createClassicClaim(cIgor, oldBuy.policy!.id, { eventDate: "2026-08-02", description: "Трещина на стекле балкона", answers: {} });
-  await submitClaim(cIgor, c2.id);
-  await staffClaimAction(repSev, c2.id, "START_REVIEW", {});
-  await staffClaimAction(repSev, c2.id, "PREPARE_REJECT", { note: "Остекление балкона не входит в застрахованные объекты по п. 6.1 правил" });
-  await staffClaimAction(repSev, c2.id, "REJECT", { note: "Остекление балкона не входит в застрахованные объекты по п. 6.1 правил" });
   await setNow(new Date(Date.now() + 3 * day));
   const c3 = await createClassicClaim(cAnna, kBuy.policy!.id, { eventDate: (await now()).toISOString().slice(0, 10), description: "Царапина на двери после парковки у ТЦ", answers: { otherParty: "неизвестен" } });
   await submitClaim(cAnna, c3.id);
